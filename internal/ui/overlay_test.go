@@ -58,11 +58,11 @@ func TestOverlayMenuFilters(t *testing.T) {
 	var chosen string
 	listOpenMenu(app, []string{"cmd/main.go", "internal/ui/app.go", "internal/ui/list.go"}, true, &chosen)
 	app.press("j")
-	if app.overlay.filter != "j" || app.overlay.cursor != 0 {
+	if app.overlay.filter.Value() != "j" || app.overlay.cursor != 0 {
 		t.Fatal("in a filterable menu j is typed, not a move")
 	}
 	app.press("backspace", "backspace", "UI/", "down")
-	app.expectScreen("› UI/▏", "internal/ui/list.go")
+	app.expectScreen("› UI/", "internal/ui/list.go")
 	if strings.Contains(app.screen(), "cmd/main.go") {
 		t.Error("the filter should hide what does not match")
 	}

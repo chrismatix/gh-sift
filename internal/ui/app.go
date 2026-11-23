@@ -323,19 +323,33 @@ func (app *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if app.overlay != nil {
 			return app, app.updateOverlay(message)
 		}
-		if app.list.searching {
-			return app, app.list.updateSearch(app, message)
+		if search := app.typedSearch(); search != nil {
+			return app, search(app, message)
 		}
 	}
 	return app, nil
+}
+
+// typedSearch is the search box being typed into, which takes every key and paste.
+func (app *App) typedSearch() func(app *App, message tea.Msg) tea.Cmd {
+	screen := &app.pullRequest
+	switch {
+	case app.screen == screenList && app.list.searching:
+		return app.list.updateSearch
+	case app.screen == screenPullRequest && screen.tab == tabFiles && screen.diff.typing:
+		return screen.diff.updateSearch
+	case app.screen == screenPullRequest && screen.tab == tabChecks && screen.checks.typing:
+		return screen.checks.updateSearch
+	}
+	return nil
 }
 
 func (app *App) handleKey(key tea.KeyPressMsg) tea.Cmd {
 	if app.overlay != nil {
 		return app.updateOverlay(key)
 	}
-	if app.screen == screenList && app.list.searching {
-		return app.list.updateSearch(app, key)
+	if search := app.typedSearch(); search != nil {
+		return search(app, key)
 	}
 	pressed := key.String()
 	if pressed == "ctrl+c" {

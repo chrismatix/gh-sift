@@ -120,7 +120,12 @@ func namedKey(name string) (tea.KeyPressMsg, bool) {
 		modifier, base = tea.ModShift, rest
 	}
 	if code, known := codes[base]; known {
-		return tea.KeyPressMsg{Code: code, Mod: modifier}, true
+		key := tea.KeyPressMsg{Code: code, Mod: modifier}
+		// A terminal sends space with its text, which text fields insert.
+		if code == tea.KeySpace && modifier == 0 {
+			key.Text = " "
+		}
+		return key, true
 	}
 	if modifier != 0 && utf8.RuneCountInString(base) == 1 {
 		character, _ := utf8.DecodeRuneInString(base)

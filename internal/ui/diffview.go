@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/chrismatix/gh-sift/internal/diff"
@@ -88,6 +88,7 @@ type diffView struct {
 	// Full-text search: typing while the query is being entered, then n/N.
 	query  string
 	typing bool
+	input  textinput.Model
 }
 
 // invalidate asks for the rows to be rebuilt. The old rows stay until then,
@@ -546,29 +547,31 @@ func (view *diffView) findMatch(app *App, direction int) {
 	}
 }
 
-func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
-	view.ensureRows(app)
-	if view.typing {
-		switch {
-		case pressed == "esc":
+// updateSearch takes keys and pastes while the search query is typed.
+func (view *diffView) updateSearch(app *App, message tea.Msg) tea.Cmd {
+	if key, isKey := message.(tea.KeyPressMsg); isKey {
+		switch key.String() {
+		case "esc", "ctrl+c":
 			view.typing, view.query = false, ""
-		case pressed == "enter":
+			return nil
+		case "enter":
 			view.typing = false
 			if view.query != "" {
+				view.ensureRows(app)
 				view.findMatch(app, 1)
 			}
-		case pressed == "backspace":
-			if view.query != "" {
-				_, size := utf8.DecodeLastRuneInString(view.query)
-				view.query = view.query[:len(view.query)-size]
-			}
-		case pressed == "space":
-			view.query += " "
-		case utf8.RuneCountInString(pressed) == 1:
-			view.query += pressed
+			return nil
 		}
-		return nil
 	}
+	var command tea.Cmd
+	view.input, command = view.input.Update(message)
+	view.query = view.input.Value()
+	view.invalidate()
+	return command
+}
+
+func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
+	view.ensureRows(app)
 	row := view.currentRow()
 	half := max(view.bodyHeight(app)/2, 1)
 
@@ -644,7 +647,7 @@ func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
 	case "/":
 		return view.pickFile(app)
 	case "F", "ctrl+f":
-		view.typing, view.query = true, ""
+		view.typing, view.query, view.input = true, "", lineInput("")
 	case "n", "N":
 		if view.query == "" {
 			app.notify("F searches the diff", false)

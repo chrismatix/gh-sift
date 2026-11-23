@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -72,6 +72,7 @@ type checksView struct {
 
 	query  string
 	typing bool
+	input  textinput.Model
 	// Bumped on every cursor move, so only the job the cursor rests on is fetched.
 	settle int
 }
@@ -369,30 +370,30 @@ func (view *checksView) seek(app *App, state *jobState, direction int, what stri
 	app.notify(map[int]string{1: "no further ", -1: "no earlier "}[direction]+what, false)
 }
 
+// updateSearch takes keys and pastes while the log search is typed.
+func (view *checksView) updateSearch(app *App, message tea.Msg) tea.Cmd {
+	if key, isKey := message.(tea.KeyPressMsg); isKey {
+		switch key.String() {
+		case "esc", "ctrl+c":
+			view.typing, view.query = false, ""
+			return nil
+		case "enter":
+			view.typing = false
+			if state := view.state(); state != nil && len(state.lines) > 0 && !view.matches(state.lines[state.line]) {
+				view.seek(app, state, 1, "match", view.matches)
+			}
+			return nil
+		}
+	}
+	var command tea.Cmd
+	view.input, command = view.input.Update(message)
+	view.query = view.input.Value()
+	return command
+}
+
 // handleKey reports whether the key was the Checks tab's to handle.
 func (view *checksView) handleKey(app *App, pressed string) (bool, tea.Cmd) {
 	state := view.state()
-	if view.typing {
-		switch {
-		case pressed == "esc":
-			view.typing, view.query = false, ""
-		case pressed == "enter":
-			view.typing = false
-			if state != nil && len(state.lines) > 0 && !view.matches(state.lines[state.line]) {
-				view.seek(app, state, 1, "match", view.matches)
-			}
-		case pressed == "backspace":
-			if view.query != "" {
-				_, size := utf8.DecodeLastRuneInString(view.query)
-				view.query = view.query[:len(view.query)-size]
-			}
-		case pressed == "space":
-			view.query += " "
-		case utf8.RuneCountInString(pressed) == 1:
-			view.query += pressed
-		}
-		return true, nil
-	}
 
 	order, _ := view.panes(app)
 	if view.zoom {
@@ -426,7 +427,7 @@ func (view *checksView) handleKey(app *App, pressed string) (bool, tea.Cmd) {
 			app.notify("this check has no log to search", false)
 			return true, nil
 		}
-		view.focus, view.typing, view.query = paneLogs, true, ""
+		view.focus, view.typing, view.query, view.input = paneLogs, true, "", lineInput("")
 	case "esc":
 		switch {
 		case view.zoom:
@@ -722,7 +723,7 @@ func (view *checksView) logPane(app *App, job *gh.Check, state *jobState, focuse
 	}
 
 	if view.typing {
-		lines = append(lines, "  "+theme.text(theme.Focus).Render("/")+view.query+theme.faint().Render("▏"))
+		lines = append(lines, "  "+theme.text(theme.Focus).Render("/")+view.input.View())
 	} else if view.query != "" {
 		lines = append(lines, "  "+theme.text(theme.Focus).Render("/"+view.query)+theme.faint().Render("  n/N next · esc clear"))
 	} else {

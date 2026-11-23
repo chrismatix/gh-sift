@@ -23,7 +23,7 @@ func (app *App) footer() string {
 	case app.screen == screenPullRequest && app.pullRequest.tab == tabFiles && (app.pullRequest.diff.typing || app.pullRequest.diff.query != ""):
 		search := app.pullRequest.diff.query
 		if app.pullRequest.diff.typing {
-			search += "▏"
+			search = app.pullRequest.diff.input.View()
 		}
 		left = " " + theme.text(theme.Focus).Render("search ") + search + theme.faint().Render("  ·  "+app.pullRequest.hints(app))
 	case app.screen == screenPullRequest:

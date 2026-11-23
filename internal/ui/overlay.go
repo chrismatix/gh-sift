@@ -36,7 +36,7 @@ type overlay struct {
 	// Menus filter as you type when filterable is set.
 	items      []menuItem
 	filterable bool
-	filter     string
+	filter     textinput.Model
 	cursor     int
 	textarea   textarea.Model
 	input      textinput.Model
@@ -46,7 +46,7 @@ type overlay struct {
 }
 
 func (app *App) openMenu(title string, items []menuItem, submit func(app *App, value string) tea.Cmd) {
-	app.overlay = &overlay{kind: overlayMenu, title: title, items: items, submit: submit}
+	app.overlay = &overlay{kind: overlayMenu, title: title, items: items, submit: submit, filter: lineInput("")}
 }
 
 func (app *App) openComposer(title, initial string, submit func(app *App, value string) tea.Cmd) {
@@ -61,12 +61,20 @@ func (app *App) openComposer(title, initial string, submit func(app *App, value 
 	app.overlay = &overlay{kind: overlayComposer, title: title, textarea: area, submit: submit}
 }
 
-func (app *App) openInput(title, initial string, submit func(app *App, value string) tea.Cmd) {
+// lineInput is a focused one-line field with the cursor at the end, so the
+// arrow keys, word deletion and paste work in every search box alike.
+func lineInput(initial string) textinput.Model {
 	input := textinput.New()
 	input.Prompt = ""
-	input.SetWidth(min(app.width-10, 80))
 	input.SetValue(initial)
+	input.CursorEnd()
 	input.Focus()
+	return input
+}
+
+func (app *App) openInput(title, initial string, submit func(app *App, value string) tea.Cmd) {
+	input := lineInput(initial)
+	input.SetWidth(min(app.width-10, 80))
 	app.overlay = &overlay{kind: overlayInput, title: title, input: input, submit: submit}
 }
 
@@ -75,11 +83,11 @@ func (app *App) openConfirm(question string, confirmed func(app *App) tea.Cmd) {
 }
 
 func (current *overlay) visibleItems() []menuItem {
-	if current.filter == "" {
+	if current.filter.Value() == "" {
 		return current.items
 	}
 	var matching []menuItem
-	needle := strings.ToLower(current.filter)
+	needle := strings.ToLower(current.filter.Value())
 	for _, item := range current.items {
 		if strings.Contains(strings.ToLower(item.label), needle) {
 			matching = append(matching, item)
@@ -109,27 +117,24 @@ func (app *App) updateOverlay(message tea.Msg) tea.Cmd {
 			}
 		}
 	case overlayMenu:
-		if !isKey {
-			return nil
-		}
 		items := current.visibleItems()
 		switch pressed := key.String(); {
-		case pressed == "enter":
+		case isKey && pressed == "enter":
 			if len(items) > 0 {
 				return submit(items[current.cursor].value)
 			}
-		case pressed == "down" || pressed == "ctrl+n" || (pressed == "j" && !current.filterable):
+		case isKey && (pressed == "down" || pressed == "ctrl+n" || (pressed == "j" && !current.filterable)):
 			current.cursor = min(current.cursor+1, max(len(items)-1, 0))
-		case pressed == "up" || pressed == "ctrl+p" || (pressed == "k" && !current.filterable):
+		case isKey && (pressed == "up" || pressed == "ctrl+p" || (pressed == "k" && !current.filterable)):
 			current.cursor = max(current.cursor-1, 0)
-		case current.filterable && pressed == "backspace":
-			if current.filter != "" {
-				current.filter = current.filter[:len(current.filter)-1]
+		case current.filterable:
+			before := current.filter.Value()
+			var command tea.Cmd
+			current.filter, command = current.filter.Update(message)
+			if current.filter.Value() != before {
 				current.cursor = 0
 			}
-		case current.filterable && key.Text != "":
-			current.filter += key.Text
-			current.cursor = 0
+			return command
 		}
 	case overlayComposer:
 		// ctrl+s is hunk's save, ctrl+d is gh-dash's submit.
@@ -165,7 +170,7 @@ func (app *App) overlayBox() string {
 	case overlayMenu:
 		var lines []string
 		if current.filterable {
-			lines = append(lines, theme.faint().Render("› ")+current.filter+theme.faint().Render("▏"), "")
+			lines = append(lines, theme.faint().Render("› ")+current.filter.View(), "")
 		}
 		items := current.visibleItems()
 		// A long menu scrolls around the cursor.

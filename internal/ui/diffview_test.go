@@ -793,3 +793,13 @@ func TestDiffSearchHighlightsTheMatch(t *testing.T) {
 		t.Errorf("text whose lowercase changes length is left unmarked: %v", spans)
 	}
 }
+
+func TestSearchFieldsEditInTheMiddle(t *testing.T) {
+	app := diffViewOpen(t, diffViewDefaultFixture())
+	app.press("F", "vrsion", "left", "left", "left", "left", "left", "e", "end")
+	app.send(tea.PasteMsg{Content: " = 2"})
+	app.press("enter")
+	if query := app.pullRequest.diff.query; query != "version = 2" {
+		t.Errorf("query = %q, want the e inserted after the v and the paste at the end", query)
+	}
+}
