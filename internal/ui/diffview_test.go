@@ -773,7 +773,7 @@ func TestDiffSearchFindsTextInEveryFileAndUnfoldsIt(t *testing.T) {
 	}
 
 	// go.sum is folded as generated; a match inside opens it.
-	app.press("esc", "g", "ctrl+f", "space", "v", "2", "enter")
+	app.press("esc", "g", "F", "space", "v", "2", "enter")
 	if row := diffViewCurrent(app); row.right == nil || row.right.Text != "example.com/a v2" {
 		t.Fatalf("the match in the folded file should be revealed, got %+v", row)
 	}

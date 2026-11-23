@@ -643,11 +643,11 @@ func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
 		})
 	case "/":
 		return view.pickFile(app)
-	case "ctrl+f":
+	case "F", "ctrl+f":
 		view.typing, view.query = true, ""
 	case "n", "N":
 		if view.query == "" {
-			app.notify("ctrl+f searches the diff", false)
+			app.notify("F searches the diff", false)
 			return nil
 		}
 		view.findMatch(app, map[string]int{"n": 1, "N": -1}[pressed])
