@@ -572,3 +572,30 @@ func TestPrViewShortPathKeepsTheFileName(t *testing.T) {
 		}
 	}
 }
+
+func TestPRViewClosesAndReopens(t *testing.T) {
+	cases := []struct{ state, question, call, toast string }{
+		{"OPEN", "Are you sure you want to close #7? (y/N)", "pr close 7", "closed #7"},
+		{"CLOSED", "Are you sure you want to reopen #7? (y/N)", "pr reopen 7", "reopened #7"},
+	}
+	for _, each := range cases {
+		calls := listFakeGh(t, "")
+		detail := prDetail(7)
+		detail["state"] = each.state
+		app := prTestApp(t, detail)
+		app.press("X")
+		app.expectScreen(each.question)
+		listPressSlow(app, "y")
+		got := calls()
+		if !strings.Contains(got[len(got)-1], each.call) {
+			t.Errorf("%s: gh got %q, want %q", each.state, got[len(got)-1], each.call)
+		}
+		app.expectScreen(each.toast)
+	}
+
+	merged := prDetail(7)
+	merged["state"] = "MERGED"
+	app := prTestApp(t, merged)
+	app.press("X")
+	app.expectScreen("a merged PR cannot be closed or reopened")
+}

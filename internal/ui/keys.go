@@ -200,6 +200,7 @@ var pullRequestHelp = []helpEntry{
 	{"enter", "show the thread in the diff"},
 	{"a", "submit a review"},
 	{"m", "merge (stack aware)"},
+	{"X", "close / reopen the PR"},
 	{"c", "comment on the PR"},
 	{"r", "reply to the thread"},
 	{"x", "resolve / unresolve the thread"},
@@ -235,6 +236,7 @@ var diffHelp = []helpEntry{
 	{"enter", "expand or collapse the thread"},
 	{"a", "submit the review"},
 	{"m", "merge (stack aware)"},
+	{"X", "close / reopen the PR"},
 	{"K/J", "PR above / below in the stack"},
 	{"tab", "next PR tab"},
 	{"R", "refresh"},
@@ -259,5 +261,6 @@ var checksHelp = []helpEntry{
 	{"K/J", "PR above / below in the stack"},
 	{"R", "refresh"},
 	{"m", "merge (stack aware)"},
+	{"X", "close / reopen the PR"},
 	{"esc/q", "back"},
 }

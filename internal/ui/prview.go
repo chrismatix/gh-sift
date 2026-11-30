@@ -140,6 +140,8 @@ func (screen *pullRequestScreen) handleKey(app *App, pressed string) tea.Cmd {
 		return app.loadPullRequest(screen.key, true)
 	case "m":
 		return app.startMerge(screen.key)
+	case "X":
+		return screen.closeOrReopen(app)
 	case "a":
 		return screen.startReview(app)
 	case "o":
@@ -224,6 +226,26 @@ func (screen *pullRequestScreen) handleKey(app *App, pressed string) tea.Cmd {
 			screen.threadScroll = max(screen.threadScroll-half, 0)
 		}
 	}
+	return nil
+}
+
+// closeOrReopen is one key because x already resolves threads and checks off hunks.
+func (screen *pullRequestScreen) closeOrReopen(app *App) tea.Cmd {
+	detail := screen.detail(app)
+	if detail == nil {
+		return nil
+	}
+	action := map[string]string{"OPEN": "close", "CLOSED": "reopen"}[detail.State]
+	if action == "" {
+		app.notify("a merged PR cannot be closed or reopened", false)
+		return nil
+	}
+	key := screen.key
+	number := strconv.Itoa(key.number)
+	app.openConfirm(fmt.Sprintf("Are you sure you want to %s #%s? (y/N)", action, number), func(app *App) tea.Cmd {
+		return app.run(action, func() error { return app.client.PullRequestCommand(key.repository, "", action, number) },
+			strings.TrimSuffix(action, "e")+"ed #"+number, func(app *App) tea.Cmd { return app.loadPullRequest(key, true) })
+	})
 	return nil
 }
 

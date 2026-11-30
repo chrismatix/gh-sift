@@ -154,6 +154,7 @@ The list keeps gh-dash's keys. The diff keeps hunk's. Additions:
 | `d` | list, PR view | open the diff |
 | `K` / `J` | everywhere | PR above / below in the stack |
 | `m` | list, PR view, diff | merge, stack aware |
+| `X` | PR view, diff | close an open PR, reopen a closed one; `x` is taken there by threads and hunks |
 | `x` | diff | check off what is under the cursor: hunk read, thread resolved |
 | `v` | diff | toggle the file viewed on GitHub |
 | `H` | diff | show read hunks dimmed instead of folded |

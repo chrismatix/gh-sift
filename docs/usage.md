@@ -75,6 +75,7 @@ Checks tab gh-enhance's. These are sift's own:
 | `enter` / `d` | list | open the PR / its diff |
 | `K` / `J` | everywhere | PR above / below in the stack |
 | `m` | everywhere | merge, stack aware |
+| `X` | PR view, diff | close an open PR, reopen a closed one (asks first) |
 | `tab`, `1`-`4` | PR view | switch tab |
 | `a` | PR view, diff | submit a review |
 | `x` | diff | check off: hunk read, thread resolved |
