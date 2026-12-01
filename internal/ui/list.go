@@ -832,7 +832,7 @@ func (list *listScreen) handlePullRequestKey(app *App, action string, row *gh.Pu
 	case "reopen":
 		return confirmed("Are you sure you want to reopen this PR? (y/N)", "reopening", "reopened #"+number, "reopen", number)
 	case "ready":
-		return confirmed("Are you sure you want to mark this PR as ready? (y/N)", "marking ready", "#"+number+" is ready for review", "ready", number)
+		return app.toggleDraft(repository, *row, refresh)
 	case "update":
 		return confirmed("Are you sure you want to update this PR from its base? (y/N)", "updating", "updated #"+number, "update-branch", number)
 	default:

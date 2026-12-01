@@ -599,3 +599,27 @@ func TestPRViewClosesAndReopens(t *testing.T) {
 	app.press("X")
 	app.expectScreen("a merged PR cannot be closed or reopened")
 }
+
+func TestPRViewTogglesDraft(t *testing.T) {
+	cases := []struct {
+		draft                 bool
+		question, call, toast string
+	}{
+		{true, "Are you sure you want to mark #7 ready for review? (y/N)", "pr ready 7 (", "#7 is ready for review"},
+		{false, "Are you sure you want to turn #7 back into a draft? (y/N)", "pr ready 7 --undo", "#7 is a draft"},
+	}
+	for _, each := range cases {
+		calls := listFakeGh(t, "")
+		detail := prDetail(7)
+		detail["isDraft"] = each.draft
+		app := prTestApp(t, detail)
+		app.press("W")
+		app.expectScreen(each.question)
+		listPressSlow(app, "y")
+		got := calls()
+		if !strings.Contains(got[len(got)-1], each.call) {
+			t.Errorf("draft %v: gh got %q, want %q", each.draft, got[len(got)-1], each.call)
+		}
+		app.expectScreen(each.toast)
+	}
+}

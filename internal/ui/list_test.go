@@ -535,7 +535,7 @@ func TestListPullRequestActionsRunGh(t *testing.T) {
 	// These share close's path to gh; their questions are what differs.
 	questions := map[string]string{
 		"X": "Are you sure you want to reopen this PR? (y/N)",
-		"W": "Are you sure you want to mark this PR as ready? (y/N)",
+		"W": "Are you sure you want to turn #101 back into a draft? (y/N)",
 		"u": "Are you sure you want to update this PR from its base? (y/N)",
 		"A": "Unassign #101 (logins, space separated)",
 		"L": "Labels of #101 (comma separated)",

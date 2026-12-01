@@ -142,6 +142,11 @@ func (screen *pullRequestScreen) handleKey(app *App, pressed string) tea.Cmd {
 		return app.startMerge(screen.key)
 	case "X":
 		return screen.closeOrReopen(app)
+	case "W":
+		if detail != nil {
+			return app.toggleDraft(screen.key.repository, detail.PullRequestRow, func(app *App) tea.Cmd { return app.loadPullRequest(screen.key, true) })
+		}
+		return nil
 	case "a":
 		return screen.startReview(app)
 	case "o":
@@ -245,6 +250,19 @@ func (screen *pullRequestScreen) closeOrReopen(app *App) tea.Cmd {
 	app.openConfirm(fmt.Sprintf("Are you sure you want to %s #%s? (y/N)", action, number), func(app *App) tea.Cmd {
 		return app.run(action, func() error { return app.client.PullRequestCommand(key.repository, "", action, number) },
 			strings.TrimSuffix(action, "e")+"ed #"+number, func(app *App) tea.Cmd { return app.loadPullRequest(key, true) })
+	})
+	return nil
+}
+
+// toggleDraft marks a draft ready for review, or turns a ready PR back into a draft.
+func (app *App) toggleDraft(repository string, row gh.PullRequestRow, refresh func(*App) tea.Cmd) tea.Cmd {
+	number := strconv.Itoa(row.Number)
+	question, doing, done, arguments := "mark #"+number+" ready for review", "marking ready", "#"+number+" is ready for review", []string{"ready", number}
+	if !row.IsDraft {
+		question, doing, done, arguments = "turn #"+number+" back into a draft", "converting to draft", "#"+number+" is a draft", []string{"ready", number, "--undo"}
+	}
+	app.openConfirm("Are you sure you want to "+question+"? (y/N)", func(app *App) tea.Cmd {
+		return app.run(doing, func() error { return app.client.PullRequestCommand(repository, "", arguments...) }, done, refresh)
 	})
 	return nil
 }
