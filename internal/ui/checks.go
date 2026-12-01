@@ -403,8 +403,9 @@ func (view *checksView) handleKey(app *App, pressed string) (bool, tea.Cmd) {
 		}
 	}
 	position := slices.Index(order, view.focus)
-	half := max(view.logHeight(app)/2, 1)
-	move := map[string]int{"j": 1, "down": 1, "k": -1, "up": -1, "ctrl+d": half, "ctrl+u": -half, "g": -1 << 30, "home": -1 << 30, "G": 1 << 30, "end": 1 << 30}[pressed]
+	page := max(view.logHeight(app), 1)
+	half := max(page/2, 1)
+	move := map[string]int{"j": 1, "down": 1, "k": -1, "up": -1, "ctrl+d": half, "ctrl+u": -half, "pgdown": page, "pgup": -page, "g": -1 << 30, "home": -1 << 30, "G": 1 << 30, "end": 1 << 30}[pressed]
 
 	switch pressed {
 	case "h", "left":

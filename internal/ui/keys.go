@@ -249,6 +249,7 @@ var checksHelp = []helpEntry{
 	{"h/l", "previous / next pane"},
 	{"j/k", "move in the pane"},
 	{"ctrl+d/ctrl+u", "half page"},
+	{"pgdn/pgup", "full page"},
 	{"g/G", "top / bottom"},
 	{"enter", "into the next pane"},
 	{"z", "zoom the pane"},

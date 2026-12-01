@@ -106,7 +106,7 @@ func TestChecksLogNavigationAndSearch(t *testing.T) {
 		keys string
 		line int
 	}{
-		{"E", 5}, {"E", 5}, {"e", 8}, {"[", 3}, {"[", 0}, {"]", 3}, {"k", 2}, {"G", 10}, {"g", 0}, {"j", 1},
+		{"E", 5}, {"E", 5}, {"e", 8}, {"[", 3}, {"[", 0}, {"]", 3}, {"k", 2}, {"G", 10}, {"g", 0}, {"j", 1}, {"pgdown", 10}, {"pgup", 0},
 	}
 	for _, step := range steps {
 		app.press(step.keys)
