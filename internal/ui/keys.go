@@ -233,6 +233,7 @@ var diffHelp = []helpEntry{
 	{"c", "comment on the line or selection"},
 	{"S", "suggest a change"},
 	{"V", "select lines"},
+	{"L", "copy a GitHub link to the line or selection"},
 	{"r", "reply to the thread"},
 	{"enter", "expand or collapse the thread"},
 	{"a", "submit the review"},

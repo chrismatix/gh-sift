@@ -82,6 +82,7 @@ Checks tab gh-enhance's. These are sift's own:
 | `x` | diff | check off: hunk read, thread resolved |
 | `v` | diff | file viewed on GitHub |
 | `c` / `S` / `V` | diff | comment / suggest / select lines |
+| `L` | diff | copy a GitHub link to the line or selection |
 | `esc` or `q` | PR view, diff | back one level |
 
 ## Development

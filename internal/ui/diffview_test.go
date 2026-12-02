@@ -697,6 +697,33 @@ func TestDiffViewComments(t *testing.T) {
 	})
 }
 
+func TestDiffViewCopiesALinkToTheLine(t *testing.T) {
+	file := "https://github.com/o/r/pull/1/files#diff-1f7127b0619adb22616a538989355f8d1887da5cb351a04dec98ab31a7fecbbf"
+	for _, test := range []struct {
+		name string
+		keys []string
+		line string
+		want string
+	}{
+		{"new line", nil, "func renamed() {}", file + "R2"},
+		{"deleted line", nil, "func old() {}", file + "L2"},
+		{"selection", []string{"V", "j", "j", "j"}, "package main", file + "R1-R3"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := diffViewOpen(t, diffViewDefaultFixture())
+			diffViewGoTo(app, diffViewOnLine(test.line))
+			app.press(append(test.keys, "L")...)
+			if app.toast.text != "copied "+test.want {
+				t.Errorf("toast %q, want the link %s", app.toast.text, test.want)
+			}
+		})
+	}
+
+	app := diffViewOpen(t, diffViewDefaultFixture())
+	app.press("L")
+	app.expectScreen("move onto a line of code to copy")
+}
+
 func TestDiffViewReportsReadStateThatCannotBeSaved(t *testing.T) {
 	app := diffViewOpen(t, diffViewDefaultFixture())
 	app.readState = readstate.Open("/dev/null/read.json")

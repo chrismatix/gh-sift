@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"slices"
 	"strings"
@@ -697,6 +698,22 @@ func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
 		app.notify("move onto a thread to reply (} jumps to the next one)", false)
 	case "c", "S":
 		return view.startComment(app, pressed == "S")
+	case "L":
+		target, _, ok := view.commentTarget()
+		pullRequest := app.pullRequest.row(app)
+		if !ok || pullRequest == nil {
+			app.notify("move onto a line of code to copy a link to it", false)
+			return nil
+		}
+		// GitHub anchors a PR diff file by the SHA-256 of its path, and a line by side and number.
+		side := map[string]string{"LEFT": "L", "RIGHT": "R"}[target.Side]
+		lines := fmt.Sprintf("%s%d", side, target.Line)
+		if target.StartLine != target.Line {
+			lines = fmt.Sprintf("%s%d-%s%d", side, target.StartLine, side, target.Line)
+		}
+		link := fmt.Sprintf("%s/files#diff-%x%s", pullRequest.URL, sha256.Sum256([]byte(target.Path)), lines)
+		view.anchor = -1
+		return app.copy(link, link)
 	}
 	return nil
 }
