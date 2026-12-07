@@ -38,6 +38,8 @@ type section struct {
 	err           error
 	cursor        int
 	top           int
+	// Rows the table last had room for, which is how far a page key moves.
+	visible int
 	// Bumped on every refetch so a slow, superseded response is dropped.
 	generation int
 }
@@ -667,6 +669,10 @@ func (list *listScreen) handleKey(app *App, pressed string) tea.Cmd {
 		return list.move(app, -current.count())
 	case "lastLine":
 		return list.move(app, current.count())
+	case "listPageDown":
+		return list.move(app, max(current.visible, 1))
+	case "listPageUp":
+		return list.move(app, -max(current.visible, 1))
 	case "prevSection":
 		return list.switchSection(app, -1)
 	case "nextSection":

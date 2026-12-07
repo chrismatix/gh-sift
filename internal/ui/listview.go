@@ -179,6 +179,7 @@ func (list *listScreen) table(app *App, limit, height int) []string {
 		bodyHeight--
 	}
 	visible := max(bodyHeight/rowHeight, 1)
+	current.visible = visible
 	current.top = clamp(current.top, max(current.cursor-visible+1, 0), current.cursor)
 
 	switch {

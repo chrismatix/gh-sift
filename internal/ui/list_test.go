@@ -212,6 +212,16 @@ func TestListNavigation(t *testing.T) {
 		}
 	}
 	app.expectScreen("3/3")
+
+	// A page is as many rows as the last frame had room for, here all three.
+	app.press("pgdown")
+	if cursor := app.list.current().cursor; cursor != 2 {
+		t.Errorf("pgdown should move a page down, cursor %d", cursor)
+	}
+	app.press("pgup")
+	if cursor := app.list.current().cursor; cursor != 0 {
+		t.Errorf("pgup should move a page up, cursor %d", cursor)
+	}
 }
 
 func TestListLoadsTheNextPageAtTheBottom(t *testing.T) {

@@ -35,6 +35,8 @@ func defaultKeymap() keymap {
 			{"down", []string{"down", "j"}, "move down"},
 			{"firstLine", []string{"g", "home"}, "first item"},
 			{"lastLine", []string{"G", "end"}, "last item"},
+			{"listPageDown", []string{"pgdown"}, "page down"},
+			{"listPageUp", []string{"pgup"}, "page up"},
 			{"prevSection", []string{"left", "h"}, "previous section"},
 			{"nextSection", []string{"right", "l"}, "next section"},
 			{"pageDown", []string{"ctrl+d"}, "preview page down"},

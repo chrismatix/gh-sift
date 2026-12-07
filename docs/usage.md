@@ -73,6 +73,7 @@ Checks tab gh-enhance's. These are sift's own:
 | Key | Where | Does |
 |---|---|---|
 | `enter` / `d` | list | open the PR / its diff |
+| `pgdn` / `pgup` | list | move the selection a page (`ctrl+d` / `ctrl+u` scroll the preview) |
 | `K` / `J` | everywhere | PR above / below in the stack |
 | `m` | everywhere | merge, stack aware |
 | `X` | PR view, diff | close an open PR, reopen a closed one (asks first) |
