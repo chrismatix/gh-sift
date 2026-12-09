@@ -191,3 +191,21 @@ func TestRepoPath(t *testing.T) {
 		t.Error("expected no path without repoPaths")
 	}
 }
+
+func TestFoldsPath(t *testing.T) {
+	config := Config{FoldPaths: map[string][]string{"acme/core": {"*_test.go", "tests"}}}
+	cases := map[string]bool{
+		"edge/frame_test.go":         true,
+		"backend/tests/fixture.json": true,
+		"edge/frame.go":              false,
+		"backend/contests.py":        false,
+	}
+	for path, want := range cases {
+		if got := config.FoldsPath("acme/core", path); got != want {
+			t.Errorf("FoldsPath(%s) = %v, want %v", path, got, want)
+		}
+	}
+	if config.FoldsPath("acme/other", "edge/frame_test.go") {
+		t.Error("patterns should apply to their own repository only")
+	}
+}

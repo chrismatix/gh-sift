@@ -5,6 +5,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -210,6 +211,8 @@ type Config struct {
 	ShowAuthorIcons          bool                         `yaml:"showAuthorIcons,omitempty"`
 	SmartFilteringAtLaunch   bool                         `yaml:"smartFilteringAtLaunch"`
 	IncludeReadNotifications bool                         `yaml:"includeReadNotifications"`
+	// A sift addition: per "owner/repo", patterns of paths whose diffs start folded.
+	FoldPaths map[string][]string `yaml:"foldPaths,omitempty"`
 }
 
 func intPointer(value int) *int    { return &value }
@@ -411,6 +414,19 @@ func (config Config) RepoPath(nameWithOwner string) (string, bool) {
 		return expandHome(strings.ReplaceAll(path, ":repo", name)), true
 	}
 	return "", false
+}
+
+// FoldsPath reports whether a repository's foldPaths match a file. Each
+// pattern is matched against every segment, so "tests" folds a whole directory.
+func (config Config) FoldsPath(nameWithOwner, filePath string) bool {
+	for _, pattern := range config.FoldPaths[nameWithOwner] {
+		for _, segment := range strings.Split(filePath, "/") {
+			if matched, _ := path.Match(pattern, segment); matched {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func expandHome(path string) string {

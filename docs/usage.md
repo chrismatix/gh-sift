@@ -36,6 +36,17 @@ prSections:
       branch: main   # optional; the default branch when left out
 ```
 
+### Folded paths
+
+`foldPaths` lists, per repository, paths whose diffs start folded, like generated
+files. Each pattern is a glob matched against every segment of the path, so a
+directory name folds everything under it. Also a sift addition.
+
+```yaml
+foldPaths:
+  owner/name: ["*_test.go", "test_*.py", "tests"]
+```
+
 ### Notifications
 
 `s` cycles PRs → issues → notifications, as in gh-dash, and
@@ -80,7 +91,7 @@ Checks tab gh-enhance's. These are sift's own:
 | `W` | everywhere | mark a draft ready for review, or turn a PR back into a draft (asks first) |
 | `tab`, `1`-`4` | PR view | switch tab |
 | `a` | PR view, diff | submit a review |
-| `x` | diff | check off: hunk read, thread resolved |
+| `x` | diff | check off: hunk read (then on to the next unread one), thread resolved |
 | `v` | diff | file viewed on GitHub |
 | `c` / `S` / `V` | diff | comment / suggest / select lines |
 | `L` | diff | copy a GitHub link to the line or selection |

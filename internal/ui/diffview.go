@@ -157,11 +157,11 @@ func isGenerated(path string) bool {
 	return strings.Contains(path, ".generated.")
 }
 
-func (view *diffView) isFolded(file diff.File) bool {
+func (view *diffView) isFolded(app *App, file diff.File) bool {
 	if folded, chosen := view.folded[file.Path()]; chosen {
 		return folded
 	}
-	if view.viewed[file.Path()] == "VIEWED" {
+	if view.viewed[file.Path()] == "VIEWED" || app.config.FoldsPath(app.pullRequest.key.repository, file.Path()) {
 		return true
 	}
 	if generated, declared := view.generated[file.Path()]; declared {
@@ -294,10 +294,12 @@ func (view *diffView) buildRows(app *App, paneWidth int, split bool) []diffRow {
 			rows = append(rows, diffRow{kind: rowFold, file: fileIndex, hunk: -1, text: "Binary file, not shown"})
 		case len(file.Hunks) == 0:
 			rows = append(rows, diffRow{kind: rowFold, file: fileIndex, hunk: -1, text: "No content changes"})
-		case view.isFolded(*file):
+		case view.isFolded(app, *file):
 			reason := "generated file"
 			if view.viewed[file.Path()] == "VIEWED" {
 				reason = "viewed"
+			} else if app.config.FoldsPath(app.pullRequest.key.repository, file.Path()) {
+				reason = "foldPaths"
 			}
 			rows = append(rows, diffRow{kind: rowFold, file: fileIndex, hunk: -1, text: fmt.Sprintf("▸ %s · %s folded · z unfolds", reason, plural(len(file.Hunks), "hunk"))})
 		default:
@@ -534,7 +536,7 @@ func (view *diffView) findMatch(app *App, direction int) {
 	}
 	found := places[target]
 	file := view.files[found.file]
-	if view.isFolded(file) {
+	if view.isFolded(app, file) {
 		view.folded[file.Path()] = false
 	}
 	view.unfolded[file.Path()+file.Hunks[found.hunk].Hash()] = true
@@ -669,7 +671,7 @@ func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
 			view.anchor = view.cursor
 		}
 	case "z":
-		view.folded[file.Path()] = !view.isFolded(file)
+		view.folded[file.Path()] = !view.isFolded(app, file)
 		view.invalidate()
 	case "enter":
 		switch {
@@ -678,7 +680,7 @@ func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
 		case row.kind == rowFold && row.hunk >= 0:
 			view.unfolded[file.Path()+file.Hunks[row.hunk].Hash()] = true
 		case row.kind == rowFold || row.kind == rowFile:
-			view.folded[file.Path()] = !view.isFolded(file)
+			view.folded[file.Path()] = !view.isFolded(app, file)
 		}
 		view.invalidate()
 	case "v":
@@ -793,7 +795,17 @@ func (view *diffView) toggleRead(app *App, fileIndex, hunkIndex int) tea.Cmd {
 	if read {
 		// Carry on to the next thing that still needs reading.
 		view.ensureRows(app)
-		view.jump(app, 1, "unread hunk", func(_ int, row diffRow) bool { return row.kind == rowHunk })
+		unread := func(row diffRow) bool {
+			return row.kind == rowHunk && !view.hunkRead(app, view.files[row.file], view.files[row.file].Hunks[row.hunk])
+		}
+		// Wraps to the top, so hunks skipped on the way down are not lost.
+		for offset := 1; offset < len(view.rows); offset++ {
+			if index := (view.cursor + offset) % len(view.rows); unread(view.rows[index]) {
+				view.reveal(app, index)
+				return command
+			}
+		}
+		app.notify("every unfolded hunk is read", false)
 	}
 	return command
 }

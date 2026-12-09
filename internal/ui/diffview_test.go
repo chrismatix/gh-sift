@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/chrismatix/gh-sift/internal/config"
 	"github.com/chrismatix/gh-sift/internal/diff"
 	"github.com/chrismatix/gh-sift/internal/gh/ghtest"
 	"github.com/chrismatix/gh-sift/internal/readstate"
@@ -829,4 +830,37 @@ func TestSearchFieldsEditInTheMiddle(t *testing.T) {
 	if query := app.pullRequest.diff.query; query != "version = 2" {
 		t.Errorf("query = %q, want the e inserted after the v and the paste at the end", query)
 	}
+}
+
+func TestDiffViewReadingSkipsReadHunksAndWraps(t *testing.T) {
+	app := diffViewOpen(t, diffViewDefaultFixture())
+	view := &app.pullRequest.diff
+	app.press("H")
+	diffViewGoTo(app, func(row diffRow) bool { return row.kind == rowHunk && row.file == 0 && row.hunk == 1 })
+	app.press("x")
+
+	// Back on the first hunk, x steps over the dimmed read hunk below it.
+	app.press("g")
+	diffViewGoTo(app, func(row diffRow) bool { return row.kind == rowHunk })
+	app.press("x")
+	if row := diffViewCurrent(app); row.kind != rowHunk || view.files[row.file].Path() != "web/api.ts" {
+		t.Fatalf("x should skip read hunks, got %+v", row)
+	}
+
+	// From the last unread hunk, x wraps around to one above it.
+	app.press("H")
+	diffViewGoTo(app, func(row diffRow) bool { return row.kind == rowHunk && view.files[row.file].Path() == "web/api.ts" })
+	app.press("x")
+	if row := diffViewCurrent(app); row.kind != rowHunk || view.files[row.file].Path() == "web/api.ts" && row.hunk == 0 {
+		t.Fatalf("x should wrap to an unread hunk, got %+v", row)
+	}
+}
+
+func TestDiffViewFoldsConfiguredPaths(t *testing.T) {
+	configured := config.Default()
+	configured.FoldPaths = map[string][]string{"o/r": {"web"}, "other/repo": {"*.go"}}
+	app := newTestApp(t, Options{OpenRepository: "o/r", OpenNumber: 1, OpenTab: "files", Config: configured})
+	diffViewDefaultFixture().serve(app.github)
+	app.press("R")
+	app.expectScreen("▸ foldPaths · 1 hunk folded · z unfolds", "@@ -1,4 +1,4 @@ package main")
 }
