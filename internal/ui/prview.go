@@ -140,7 +140,7 @@ func (screen *pullRequestScreen) handleKey(app *App, pressed string) tea.Cmd {
 		return app.loadPullRequest(screen.key, true)
 	case "m":
 		return app.startMerge(screen.key)
-	case "X":
+	case "x":
 		return screen.closeOrReopen(app)
 	case "W":
 		if detail != nil {
@@ -215,7 +215,7 @@ func (screen *pullRequestScreen) handleKey(app *App, pressed string) tea.Cmd {
 		switch pressed {
 		case "r":
 			return app.startReply(thread)
-		case "x":
+		case "v":
 			return app.toggleResolved(thread)
 		case "enter":
 			// Outdated threads have no place in the current diff.
@@ -234,7 +234,6 @@ func (screen *pullRequestScreen) handleKey(app *App, pressed string) tea.Cmd {
 	return nil
 }
 
-// closeOrReopen is one key because x already resolves threads and checks off hunks.
 func (screen *pullRequestScreen) closeOrReopen(app *App) tea.Cmd {
 	detail := screen.detail(app)
 	if detail == nil {
@@ -345,7 +344,7 @@ func (screen *pullRequestScreen) hints(app *App) string {
 	case tabChecks:
 		hints = screen.checks.hints()
 	case tabThreads:
-		hints = "j/k move · r reply · x resolve · h resolved · enter show in diff" + common
+		hints = "j/k move · r reply · v resolve · h resolved · enter show in diff" + common
 	case tabFiles:
 		hints = screen.diff.hints(app)
 	}

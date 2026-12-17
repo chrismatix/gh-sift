@@ -397,7 +397,7 @@ func (view *diffView) threadRows(app *App, thread *gh.Thread, file, hunk, paneWi
 			rows = append(rows, row('m', line))
 		}
 	}
-	action := "r reply · x resolve"
+	action := "r reply · v resolve"
 	if thread.IsResolved {
 		action = "r reply · x reopen · enter collapse"
 	}
@@ -684,15 +684,13 @@ func (view *diffView) handleKey(app *App, pressed string) tea.Cmd {
 		}
 		view.invalidate()
 	case "v":
-		return view.toggleViewed(app, file)
-	case "x":
 		if row.kind == rowThread {
 			return app.toggleResolved(*row.thread)
 		}
 		if row.hunk >= 0 {
 			return view.toggleRead(app, row.file, row.hunk)
 		}
-		app.notify("x checks off a hunk or a thread; v marks the whole file viewed", false)
+		return view.toggleViewed(app, file)
 	case "r":
 		if row.kind == rowThread {
 			return app.startReply(*row.thread)
@@ -909,9 +907,9 @@ func (view *diffView) hints(app *App) string {
 		return "selecting lines · j/k extend · c comment · S suggest · esc cancel"
 	}
 	if row := view.currentRow(); row != nil && row.kind == rowThread {
-		return "r reply · x resolve · enter fold · } { thread · a review · esc back"
+		return "r reply · v resolve · enter fold · } { thread · a review · esc back"
 	}
-	return "j/k line · ] [ hunk · . , file · x read · v viewed · c comment · a review · K/J stack · esc back"
+	return "j/k line · ] [ hunk · . , file · v read / viewed · c comment · a review · K/J stack · esc back"
 }
 
 // progress counts read hunks and viewed files for the sidebar heading.

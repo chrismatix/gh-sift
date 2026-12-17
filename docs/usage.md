@@ -87,12 +87,11 @@ Checks tab gh-enhance's. These are sift's own:
 | `pgdn` / `pgup` | list | move the selection a page (`ctrl+d` / `ctrl+u` scroll the preview) |
 | `K` / `J` | everywhere | PR above / below in the stack |
 | `m` | everywhere | merge, stack aware |
-| `X` | PR view, diff | close an open PR, reopen a closed one (asks first) |
+| `x` | PR view, diff | close an open PR, reopen a closed one (asks first) |
 | `W` | everywhere | mark a draft ready for review, or turn a PR back into a draft (asks first) |
 | `tab`, `1`-`4` | PR view | switch tab |
 | `a` | PR view, diff | submit a review |
-| `x` | diff | check off: hunk read (then on to the next unread one), thread resolved |
-| `v` | diff | file viewed on GitHub |
+| `v` | diff, threads | check off: hunk read (then on to the next unread one), thread resolved, file viewed on the file header |
 | `c` / `S` / `V` | diff | comment / suggest / select lines |
 | `L` | diff | copy a GitHub link to the line or selection |
 | `esc` or `q` | PR view, diff | back one level |

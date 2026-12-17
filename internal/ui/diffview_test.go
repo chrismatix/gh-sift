@@ -198,7 +198,7 @@ func TestDiffViewLoadStates(t *testing.T) {
 		fixture.unified, fixture.files = "", nil
 		app := diffViewOpen(t, fixture)
 		app.expectScreen("This pull request changes no files.")
-		app.press("j", "x", "c")
+		app.press("j", "v", "c")
 		if app.overlay != nil || len(app.github.Find("mutation")) != 0 {
 			t.Error("keys on an empty diff should do nothing")
 		}
@@ -359,12 +359,12 @@ func TestDiffViewReadsHunks(t *testing.T) {
 	view := &app.pullRequest.diff
 	firstHash := view.files[0].Hunks[0].Hash()
 
-	app.press("x")
+	app.press("v")
 	if !app.readState.IsRead(key.repository, key.number, "cmd/app/main.go", firstHash) {
-		t.Fatal("x should record the hunk as read")
+		t.Fatal("v should record the hunk as read")
 	}
 	if row := diffViewCurrent(app); row.kind != rowHunk || row.hunk != 1 {
-		t.Errorf("x should move on to the next unread hunk, got %+v", row)
+		t.Errorf("v should move on to the next unread hunk, got %+v", row)
 	}
 	app.expectScreen("✓ read · @@ -1,4 +1,4 @@ package main · 5 lines", "hunks  1/5 read")
 	if len(app.github.Find("markFileAsViewed")) != 0 {
@@ -372,7 +372,7 @@ func TestDiffViewReadsHunks(t *testing.T) {
 	}
 
 	// Reading the last hunk marks the whole file viewed on GitHub.
-	app.press("x")
+	app.press("v")
 	if requests := app.github.Find("{ markFileAsViewed("); len(requests) != 1 || requests[0].Variables["path"] != "cmd/app/main.go" {
 		t.Fatalf("reading every hunk should mark the file viewed, sent %+v", requests)
 	}
@@ -384,23 +384,18 @@ func TestDiffViewReadsHunks(t *testing.T) {
 	app.expectScreen("✓ read · @@ -1,4 +1,4 @@")
 	app.press("j", "enter")
 	app.expectScreen("✓ read", "1   1   package main")
-	app.press("x")
+	app.press("v")
 	if len(app.github.Find("unmarkFileAsViewed")) != 1 {
 		t.Error("reopening a hunk should clear the file's viewed mark")
 	}
 	if app.readState.IsRead(key.repository, key.number, "cmd/app/main.go", firstHash) {
-		t.Error("x on a read hunk should reopen it")
+		t.Error("v on a read hunk should reopen it")
 	}
-
-	// Off a hunk, x explains itself.
-	diffViewGoTo(app, diffViewOnFile(app, "docs/guide.md"))
-	app.press("x")
-	app.expectScreen("x checks off a hunk or a thread")
 }
 
 func TestDiffViewShowsReadHunksDimmed(t *testing.T) {
 	app := diffViewOpen(t, diffViewDefaultFixture())
-	app.press("x", "H")
+	app.press("v", "H")
 	app.expectScreen("read hunks shown dimmed", "@@ -1,4 +1,4 @@ package main  ✓ read", "func renamed() {}")
 	app.press("H")
 	app.expectScreen("read hunks folded", "✓ read · @@ -1,4 +1,4 @@")
@@ -409,10 +404,11 @@ func TestDiffViewShowsReadHunksDimmed(t *testing.T) {
 func TestDiffViewMarksFilesViewed(t *testing.T) {
 	app := diffViewOpen(t, diffViewDefaultFixture())
 	key := app.pullRequest.key
+	diffViewGoTo(app, diffViewOnFile(app, "cmd/app/main.go"))
 	app.press("v")
 	requests := app.github.Find("{ markFileAsViewed(")
 	if len(requests) != 1 || requests[0].Variables["path"] != "cmd/app/main.go" || requests[0].Variables["id"] != "PR_1" {
-		t.Fatalf("v should mark the file viewed on GitHub, sent %+v", requests)
+		t.Fatalf("v on the file header should mark the file viewed on GitHub, sent %+v", requests)
 	}
 	app.expectScreen("▸ viewed · 2 hunks folded", "✓ viewed", "Files  1/6 viewed", "hunks  2/5 read")
 	for _, hunk := range app.pullRequest.diff.files[0].Hunks {
@@ -430,6 +426,7 @@ func TestDiffViewMarksFilesViewed(t *testing.T) {
 func TestDiffViewWritesFailInReadOnlyMode(t *testing.T) {
 	app := diffViewOpen(t, diffViewDefaultFixture())
 	app.client.ReadOnly = true
+	diffViewGoTo(app, diffViewOnFile(app, "cmd/app/main.go"))
 	app.press("v")
 	if len(app.github.Find("markFileAsViewed")) != 0 {
 		t.Error("read-only mode should not reach GitHub")
@@ -502,7 +499,7 @@ func TestDiffViewThreads(t *testing.T) {
 	}
 	app := diffViewOpen(t, fixture)
 	app.expectScreen(
-		"○ open", "critical Why rename this?", "r reply · x resolve",
+		"○ open", "critical Why rename this?", "r reply · v resolve",
 		"The old name was fine",
 		"✓ resolved · @reviewer: Settled",
 		"○ open · outdated, was line 1 · @reviewer: Long gone",
@@ -514,7 +511,7 @@ func TestDiffViewThreads(t *testing.T) {
 	if row.kind != rowThread || row.thread.ID != "T_left" {
 		t.Fatalf("} should reach the first thread, got %+v", row)
 	}
-	app.expectScreen("r reply · x resolve · enter fold")
+	app.expectScreen("r reply · v resolve · enter fold")
 	app.press("}")
 	if row := diffViewCurrent(app); row.thread == nil || row.thread.ID != "T_open" {
 		t.Errorf("} should reach the next thread, got %+v", row)
@@ -524,9 +521,9 @@ func TestDiffViewThreads(t *testing.T) {
 		t.Errorf("{ should go back a thread, got %+v", row)
 	}
 
-	app.press("x")
+	app.press("v")
 	if requests := app.github.Find("resolveReviewThread"); len(requests) != 1 || requests[0].Variables["id"] != "T_left" {
-		t.Errorf("x on a thread should resolve it, sent %+v", requests)
+		t.Errorf("v on a thread should resolve it, sent %+v", requests)
 	}
 
 	app.press("r")
@@ -555,7 +552,7 @@ func TestDiffViewKeepsThreadsOfReadHunks(t *testing.T) {
 		diffViewThread("T_old", "cmd/app/main.go", 2, "LEFT", false, false, "On the old side"),
 	}
 	app := diffViewOpen(t, fixture)
-	app.press("x")
+	app.press("v")
 	app.expectScreen("✓ read · @@ -1,4 +1,4 @@", "On the new side", "On the old side")
 	if strings.Contains(app.screen(), "func renamed") {
 		t.Errorf("the read hunk should be folded:\n%s", app.screen())
@@ -728,7 +725,7 @@ func TestDiffViewCopiesALinkToTheLine(t *testing.T) {
 func TestDiffViewReportsReadStateThatCannotBeSaved(t *testing.T) {
 	app := diffViewOpen(t, diffViewDefaultFixture())
 	app.readState = readstate.Open("/dev/null/read.json")
-	app.press("x")
+	app.press("v")
 	app.expectScreen("could not save read state")
 	app.press("v")
 	app.expectScreen("could not save read state")
@@ -837,22 +834,22 @@ func TestDiffViewReadingSkipsReadHunksAndWraps(t *testing.T) {
 	view := &app.pullRequest.diff
 	app.press("H")
 	diffViewGoTo(app, func(row diffRow) bool { return row.kind == rowHunk && row.file == 0 && row.hunk == 1 })
-	app.press("x")
+	app.press("v")
 
 	// Back on the first hunk, x steps over the dimmed read hunk below it.
 	app.press("g")
 	diffViewGoTo(app, func(row diffRow) bool { return row.kind == rowHunk })
-	app.press("x")
+	app.press("v")
 	if row := diffViewCurrent(app); row.kind != rowHunk || view.files[row.file].Path() != "web/api.ts" {
-		t.Fatalf("x should skip read hunks, got %+v", row)
+		t.Fatalf("v should skip read hunks, got %+v", row)
 	}
 
 	// From the last unread hunk, x wraps around to one above it.
 	app.press("H")
 	diffViewGoTo(app, func(row diffRow) bool { return row.kind == rowHunk && view.files[row.file].Path() == "web/api.ts" })
-	app.press("x")
+	app.press("v")
 	if row := diffViewCurrent(app); row.kind != rowHunk || view.files[row.file].Path() == "web/api.ts" && row.hunk == 0 {
-		t.Fatalf("x should wrap to an unread hunk, got %+v", row)
+		t.Fatalf("v should wrap to an unread hunk, got %+v", row)
 	}
 }
 

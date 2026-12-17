@@ -195,7 +195,7 @@ func TestPrViewTabsCycleAndShowTheirHints(t *testing.T) {
 		hint string
 	}{
 		{"tab", tabChecks, "No checks reported."},
-		{"tab", tabThreads, "r reply · x resolve"},
+		{"tab", tabThreads, "r reply · v resolve"},
 		{"shift+tab", tabChecks, "ctrl+r rerun failed"},
 		{"3", tabThreads, "No review threads."},
 		{"1", tabOverview, "c comment · d diff"},
@@ -440,7 +440,7 @@ func TestPrViewThreadsEmptyStates(t *testing.T) {
 	app.press("3")
 	app.expectScreen("No open threads. h shows the resolved ones.")
 	// With nothing in the list, the thread keys have nothing to act on.
-	app.press("r", "x", "enter")
+	app.press("r", "v", "enter")
 	if app.overlay != nil || app.busy != 0 {
 		t.Error("thread keys should do nothing without a thread")
 	}
@@ -465,13 +465,13 @@ func TestPrViewThreadActions(t *testing.T) {
 		t.Errorf("reply variables = %v", variables)
 	}
 
-	app.press("x")
+	app.press("v")
 	app.expectScreen("thread resolved")
 	if variables := prVariables(t, app.github, "resolveReviewThread"); variables["id"] != "T_OPEN" {
 		t.Errorf("resolved %v, want T_OPEN", variables["id"])
 	}
 
-	app.press("h", "G", "x")
+	app.press("h", "G", "v")
 	app.expectScreen("thread reopened")
 	if variables := prVariables(t, app.github, "unresolveReviewThread"); variables["id"] != "T_RESOLVED" {
 		t.Errorf("reopened %v, want T_RESOLVED", variables["id"])
@@ -583,7 +583,7 @@ func TestPRViewClosesAndReopens(t *testing.T) {
 		detail := prDetail(7)
 		detail["state"] = each.state
 		app := prTestApp(t, detail)
-		app.press("X")
+		app.press("x")
 		app.expectScreen(each.question)
 		listPressSlow(app, "y")
 		got := calls()
@@ -596,7 +596,7 @@ func TestPRViewClosesAndReopens(t *testing.T) {
 	merged := prDetail(7)
 	merged["state"] = "MERGED"
 	app := prTestApp(t, merged)
-	app.press("X")
+	app.press("x")
 	app.expectScreen("a merged PR cannot be closed or reopened")
 }
 
